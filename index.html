@@ -2,50 +2,51 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Trombone Trainer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <title>Valve Trainer</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
     body {
+      margin: 0;
       font-family: sans-serif;
+      text-align: center;
       background: #111;
       color: white;
-      text-align: center;
-      margin: 0;
     }
 
-    h1 {
-      margin: 10px;
+    .screen {
+      display: none;
+      padding: 10px;
     }
 
-    #noteDisplay {
-      font-size: 30px;
-      margin: 10px;
+    .active {
+      display: block;
     }
 
-    #staff {
-      width: 100%;
-      max-width: 500px;
-      margin: auto;
+    #note {
+      font-size: 60px;
+      margin: 20px;
     }
 
-    #line {
-      width: 90%;
-      height: 18px;
-      background: #333;
-      margin: 20px auto;
-      position: relative;
-      border-radius: 10px;
+    #valves {
+      display: flex;
+      height: 40vh;
+      border-top: 2px solid #444;
     }
 
-    #indicator {
-      width: 10px;
-      height: 18px;
-      background: red;
-      position: absolute;
-      left: 0%;
+    .region {
+      flex: 1;
+      border-left: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .activePress {
+      background: #0a0;
     }
 
     button {
@@ -53,42 +54,46 @@
       margin: 5px;
     }
 
-    #status {
-      margin-top: 10px;
-      color: #aaa;
+    #staff {
+      font-size: 20px;
+      margin: 20px;
     }
   </style>
 </head>
 
 <body>
 
-<h1>🎺 Trombone Trainer</h1>
+<!-- HOME -->
+<div id="home" class="screen active">
+  <h1>🎺 Valve Trainer</h1>
 
-<div id="noteDisplay">Press Start</div>
-
-<!-- 🎼 Bass clef staff -->
-<svg id="staff" viewBox="0 0 400 120">
-  <!-- staff lines -->
-  <line x1="10" y1="20" x2="390" y2="20" stroke="white"/>
-  <line x1="10" y1="40" x2="390" y2="40" stroke="white"/>
-  <line x1="10" y1="60" x2="390" y2="60" stroke="white"/>
-  <line x1="10" y1="80" x2="390" y2="80" stroke="white"/>
-  <line x1="10" y1="100" x2="390" y2="100" stroke="white"/>
-
-  <!-- note dot -->
-  <circle id="noteDot" cx="200" cy="60" r="6" fill="yellow"/>
-</svg>
-
-<!-- 🎯 slide position line -->
-<div id="line">
-  <div id="indicator"></div>
+  <button onclick="show('practice')">Practice</button>
+  <button onclick="show('edit')">Edit Valve Layout</button>
 </div>
 
-<button onclick="start()">Start</button>
-<button onclick="calibrate()">Calibrate Position</button>
-<button onclick="nextNote()">Next Note</button>
+<!-- PRACTICE -->
+<div id="practice" class="screen">
+  <div id="note">---</div>
 
-<div id="status">Not calibrated</div>
+  <div id="staff">Treble Clef Trainer</div>
+
+  <div id="valves"></div>
+
+  <button onclick="nextNote()">Next Note</button>
+  <button onclick="show('home')">Home</button>
+</div>
+
+<!-- EDIT -->
+<div id="edit" class="screen">
+  <h2>Edit Valve Layout</h2>
+
+  <p>Drag to adjust region sizes</p>
+
+  <div id="valvesEdit"></div>
+
+  <button onclick="saveLayout()">Save</button>
+  <button onclick="show('home')">Home</button>
+</div>
 
 <script src="app.js"></script>
 
