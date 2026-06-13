@@ -1,9 +1,8 @@
 {
-  "name": "Trombone Trainer",
-  "short_name": "Trombone",
+  "name": "Valve Trainer",
+  "short_name": "ValveTrainer",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#111",
-  "theme_color": "#000",
-  "icons": []
+  "theme_color": "#000"
 }
