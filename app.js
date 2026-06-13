@@ -1,133 +1,121 @@
-let stream;
-
-let calibrated = false;
-let base = 0;
-
-let position = 1;
-let velocity = 0;
-
+let notes = ["F3","G3","A3","B3","C4","D4","E4","F4","G4","C5"];
 let currentNote = "";
 
-// 🎺 real-ish trombone model (simplified harmonic mapping)
-const noteMap = {
-  "A2": {pos: 7, staffY: 100},
-  "Bb2": {pos: 1, staffY: 90},
-  "C3": {pos: 6, staffY: 80},
-  "Db3": {pos: 5, staffY: 75},
-  "D3": {pos: 4, staffY: 70},
-  "Eb3": {pos: 3, staffY: 65},
-  "E3": {pos: 2, staffY: 60},
-  "F3": {pos: 1, staffY: 55},
-  "G3": {pos: 4, staffY: 45},
-  "A3": {pos: 3, staffY: 40},
-  "Bb3": {pos: 1, staffY: 35},
-  "C4": {pos: 6, staffY: 30},
-  "D4": {pos: 4, staffY: 25},
-  "E4": {pos: 2, staffY: 20},
-  "F4": {pos: 1, staffY: 15},
-  "G4": {pos: 4, staffY: 10}
+let layout = [33, 33, 34]; // valve regions %
+
+let pressed = new Set();
+
+// ---------- INIT ----------
+window.onload = () => {
+  loadLayout();
+  buildValves();
+  buildEdit();
+  nextNote();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+  }
 };
 
-const notes = Object.keys(noteMap);
-
-// 📱 camera-based motion (simple centroid drift approximation)
-async function start() {
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment" }
-  });
-
-  const video = document.createElement("video");
-  video.srcObject = stream;
-  video.play();
-
-  track(video);
+// ---------- NAV ----------
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
 }
 
-function track(video) {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-
-  function loop() {
-    if (!video.videoWidth) {
-      requestAnimationFrame(loop);
-      return;
-    }
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    ctx.drawImage(video, 0, 0);
-
-    let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-    let sumX = 0;
-    let count = 0;
-
-    for (let i = 0; i < frame.data.length; i += 50) {
-      let r = frame.data[i];
-      let g = frame.data[i+1];
-      let b = frame.data[i+2];
-
-      if (r + g + b > 200) {
-        let x = (i / 4) % canvas.width;
-        sumX += x;
-        count++;
-      }
-    }
-
-    if (count > 0) {
-      let avg = sumX / count;
-
-      velocity = velocity * 0.85 + (avg * 0.00001);
-      position += velocity;
-
-      if (position < 1) position = 1;
-      if (position > 7) position = 7;
-    }
-
-    updateUI();
-    requestAnimationFrame(loop);
-  }
-
-  loop();
-}
-
-// 🎯 calibration
-function calibrate() {
-  base = position;
-  calibrated = true;
-  document.getElementById("status").innerText = "Calibrated ✔️";
-}
-
-// 🎼 note generator
+// ---------- NOTES ----------
 function nextNote() {
   currentNote = notes[Math.floor(Math.random() * notes.length)];
-
-  document.getElementById("noteDisplay").innerText =
-    "Play: " + currentNote;
-
-  document.getElementById("noteDot").setAttribute(
-    "cy",
-    noteMap[currentNote].staffY
-  );
+  document.getElementById("note").innerText = currentNote;
 }
 
-// 🎯 check correctness
-function updateUI() {
-  let pos = Math.round(position);
+// ---------- VALVES ----------
+function buildValves() {
+  const v = document.getElementById("valves");
+  v.innerHTML = "";
 
-  let target = noteMap[currentNote]?.pos;
+  layout.forEach((size, i) => {
+    let div = document.createElement("div");
+    div.className = "region";
+    div.style.flex = size;
 
-  let percent = (pos - 1) / 6 * 100;
+    div.innerText = "V" + (i + 1);
 
-  document.getElementById("indicator").style.left = percent + "%";
+    div.onmousedown = () => pressed.add(i);
+    div.onmouseup = () => check();
+    div.ontouchstart = () => pressed.add(i);
+    div.ontouchend = () => check();
 
-  if (calibrated && target) {
-    if (pos === target) {
-      document.getElementById("status").innerText = "Correct ✔️";
-    } else {
-      document.getElementById("status").innerText =
-        "Target: " + target + " | You: " + pos;
-    }
+    v.appendChild(div);
+  });
+}
+
+// ---------- CHECK ANSWER ----------
+function check() {
+  let combo = Array.from(pressed).sort().join("");
+
+  // simple fake mapping (you can expand this later properly)
+  let correct = getValveCombo(currentNote);
+
+  if (combo === correct) {
+    document.getElementById("note").innerText = "✔ Correct!";
+    setTimeout(nextNote, 800);
+  } else {
+    document.getElementById("note").innerText = "✖ Try again";
   }
+
+  pressed.clear();
+}
+
+// ---------- BASIC FINGERINGS ----------
+function getValveCombo(note) {
+  const map = {
+    "F3": "0",
+    "G3": "1",
+    "A3": "2",
+    "B3": "12",
+    "C4": "0",
+    "D4": "1",
+    "E4": "12",
+    "F4": "123",
+    "G4": "13",
+    "C5": "0"
+  };
+
+  return map[note] || "";
+}
+
+// ---------- EDIT LAYOUT ----------
+function buildEdit() {
+  const v = document.getElementById("valvesEdit");
+  v.innerHTML = "";
+
+  layout.forEach((size, i) => {
+    let input = document.createElement("input");
+    input.type = "range";
+    input.min = 10;
+    input.max = 80;
+    input.value = size;
+
+    input.oninput = () => {
+      layout[i] = parseInt(input.value);
+      buildValves();
+    };
+
+    v.appendChild(document.createTextNode("Valve " + (i + 1)));
+    v.appendChild(input);
+    v.appendChild(document.createElement("br"));
+  });
+}
+
+// ---------- SAVE ----------
+function saveLayout() {
+  localStorage.setItem("layout", JSON.stringify(layout));
+  alert("Saved!");
+}
+
+// ---------- LOAD ----------
+function loadLayout() {
+  let saved = localStorage.getItem("layout");
+  if (saved) layout = JSON.parse(saved);
 }
